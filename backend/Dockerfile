@@ -3,20 +3,16 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    TF_CPP_MIN_LOG_LEVEL=2 \
     OMP_NUM_THREADS=1 \
-    TF_NUM_INTRAOP_THREADS=1 \
-    TF_NUM_INTEROP_THREADS=1 \
-    MALLOC_ARENA_MAX=2 \
-    KERAS_HOME=/tmp/.keras
+    MALLOC_ARENA_MAX=2
 
 WORKDIR /app
 
-# Install runtime dependencies
+# Install lightweight production dependencies (uses ai-edge-litert on Linux)
 COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Copy backend source and pre-trained MNIST CNN artifacts
+# Copy backend source and pre-trained MNIST CNN artifacts (including mnist_cnn.tflite)
 COPY app ./app
 COPY artifacts ./artifacts
 

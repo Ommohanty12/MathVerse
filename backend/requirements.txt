@@ -7,7 +7,9 @@ python-dotenv>=1.0.1
 numpy>=1.26.4,<2.2.0
 pillow>=10.4.0
 opencv-python-headless>=4.10.0.84
-tensorflow-cpu>=2.18.0,<2.20.0; sys_platform == "linux"
+# Production Linux containers use lightweight LiteRT (~19 MB wheel, ~85 MB RAM)
+ai-edge-litert>=2.0.0; sys_platform == "linux"
+# Local Windows dev & CNN training uses full TensorFlow/Keras
 tensorflow>=2.18.0,<2.20.0; sys_platform != "linux"
 google-genai>=1.0.0
 httpx>=0.27.2

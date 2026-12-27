@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     )
 
     model_path: str = "artifacts/mnist_cnn.keras"
+    tflite_model_path: str = "artifacts/mnist_cnn.tflite"
     metrics_path: str = "artifacts/training_metrics.json"
 
     @property
@@ -37,6 +38,11 @@ class Settings(BaseSettings):
     @property
     def resolved_model_path(self) -> Path:
         p = Path(self.model_path)
+        return p if p.is_absolute() else BACKEND_DIR / p
+
+    @property
+    def resolved_tflite_model_path(self) -> Path:
+        p = Path(self.tflite_model_path)
         return p if p.is_absolute() else BACKEND_DIR / p
 
     @property

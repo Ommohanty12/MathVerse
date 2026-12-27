@@ -197,6 +197,10 @@ def train_and_evaluate(epochs: int = 6, batch_size: int = 256) -> Dict[str, Any]
     model.save(model_path)
     print(f"\nSaved trained CNN model to: {model_path}", flush=True)
 
+    tflite_path = model_path.with_suffix(".tflite")
+    export_tflite_from_model(model, tflite_path)
+    print(f"Saved lightweight TFLite model to: {tflite_path}", flush=True)
+
     metrics_payload: Dict[str, Any] = {
         "model_name": model.name,
         "dataset": "keras.datasets.mnist",
@@ -219,6 +223,54 @@ def train_and_evaluate(epochs: int = 6, batch_size: int = 256) -> Dict[str, Any]
     print(f"Saved evaluation metrics to: {metrics_path}", flush=True)
 
     return metrics_payload
+
+
+def export_tflite_from_model(model: keras.Model, tflite_path: Path) -> Path:
+    """Convert a trained Keras model into a compact TFLite FlatBuffer for lightweight inference."""
+    import tensorflow as tf
+
+    converter = tf.lite.TFLiteConverter.from_keras_model(model)
+    tflite_bytes = converter.convert()
+    tflite_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(tflite_path, "wb") as f:
+        f.write(tflite_bytes)
+    return tflite_path
+
+
+def export_saved_keras_to_tflite_and_verify() -> None:
+    """Convert the saved .keras model to .tflite and verify 10k MNIST test parity."""
+    import tensorflow as tf
+
+    model_path = settings.resolved_model_path
+    tflite_path = model_path.with_suffix(".tflite")
+    model = keras.models.load_model(model_path)
+    export_tflite_from_model(model, tflite_path)
+
+    (_, _), (x_test, y_test) = keras.datasets.mnist.load_data()
+    x_test = (x_test.astype("float32") / 255.0)[..., np.newaxis]
+
+    keras_probs = model.predict(x_test, batch_size=256, verbose=0)
+    interp = tf.lite.Interpreter(model_path=str(tflite_path))
+    interp.allocate_tensors()
+    in_idx = interp.get_input_details()[0]["index"]
+    out_idx = interp.get_output_details()[0]["index"]
+
+    correct = 0
+    max_diff = 0.0
+    for i in range(len(x_test)):
+        interp.set_tensor(in_idx, x_test[i : i + 1])
+        interp.invoke()
+        p = interp.get_tensor(out_idx)[0]
+        max_diff = max(max_diff, float(np.max(np.abs(p - keras_probs[i]))))
+        if int(np.argmax(p)) == int(y_test[i]):
+            correct += 1
+
+    print(
+        f"TFLite size: {tflite_path.stat().st_size} bytes | "
+        f"10k Test Accuracy: {correct / len(x_test) * 100:.2f}% | "
+        f"Max abs diff vs Keras: {max_diff:.2e}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

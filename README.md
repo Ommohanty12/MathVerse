@@ -101,9 +101,8 @@ MNIST contains individual 28×28 digits. MathVerse segments multi-digit drawings
 
 MathVerse deploys cleanly as two services:
 
-1. **Backend (`backend/`) via Docker (Railway, Render, Fly.io, or Google Cloud Run)**
-   - Uses [backend/Dockerfile](backend/Dockerfile) with Python 3.12 and the pre-trained `backend/artifacts/mnist_cnn.keras` weights bundled in the image.
-   - Recommend at least **1 GB RAM** (TensorFlow CPU runtime).
+1. **Backend (`backend/`) via Docker (Render Free, Koyeb, Railway, or Google Cloud Run)**
+   - Uses [backend/Dockerfile](backend/Dockerfile) with Python 3.12 and `ai-edge-litert` running the exported `0.91 MB` `backend/artifacts/mnist_cnn.tflite` model (`99.18%` MNIST test accuracy, <100 MB runtime RAM — fits comfortably inside Render's 512 MB Free tier).
    - Set environment variables:
      - `GEMINI_API_KEY` = your Google Gemini API key
      - `GEMINI_MODEL` = `gemini-2.5-flash`
